@@ -1,0 +1,1996 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Homestead — Property Manager</title>
+<script src="https://apis.google.com/js/api.js"></script>
+<style>
+  /* ===== APPLE DESIGN SYSTEM ===== */
+  :root {
+    --bg:        #f2f2f7;
+    --bg2:       #ffffff;
+    --bg3:       #f2f2f7;
+    --sidebar-bg: rgba(249,249,249,0.92);
+    --header-bg:  rgba(255,255,255,0.85);
+    --card:       #ffffff;
+    --fill1:      rgba(120,120,128,0.20);
+    --fill2:      rgba(120,120,128,0.16);
+    --fill3:      rgba(120,120,128,0.12);
+    --separator:  rgba(60,60,67,0.13);
+    --separator2: rgba(60,60,67,0.08);
+
+    --label:      #000000;
+    --label2:     rgba(60,60,67,0.60);
+    --label3:     rgba(60,60,67,0.36);
+    --label4:     rgba(60,60,67,0.18);
+
+    --blue:       #007aff;
+    --blue-bg:    rgba(0,122,255,0.10);
+    --green:      #34c759;
+    --green-bg:   rgba(52,199,89,0.12);
+    --red:        #ff3b30;
+    --red-bg:     rgba(255,59,48,0.10);
+    --orange:     #ff9500;
+    --orange-bg:  rgba(255,149,0,0.12);
+    --purple:     #af52de;
+    --purple-bg:  rgba(175,82,222,0.12);
+    --teal:       #5ac8fa;
+    --teal-bg:    rgba(90,200,250,0.12);
+    --indigo:     #5856d6;
+
+    --radius-sm:  8px;
+    --radius:     12px;
+    --radius-lg:  16px;
+    --radius-xl:  20px;
+
+    --shadow-sm:  0 1px 3px rgba(0,0,0,0.06), 0 1px 2px rgba(0,0,0,0.04);
+    --shadow:     0 4px 16px rgba(0,0,0,0.08), 0 1px 4px rgba(0,0,0,0.04);
+    --shadow-lg:  0 12px 40px rgba(0,0,0,0.12), 0 4px 12px rgba(0,0,0,0.06);
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'SF Pro Display', 'Helvetica Neue', Arial, sans-serif;
+    background: var(--bg);
+    color: var(--label);
+    min-height: 100vh;
+    font-size: 15px;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  /* === HEADER === */
+  .app-header {
+    background: var(--header-bg);
+    backdrop-filter: blur(20px) saturate(180%);
+    -webkit-backdrop-filter: blur(20px) saturate(180%);
+    border-bottom: 0.5px solid var(--separator);
+    padding: 0 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 52px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+  .app-logo {
+    font-size: 17px;
+    font-weight: 600;
+    letter-spacing: -0.3px;
+    color: var(--label);
+  }
+  .app-logo span { color: var(--blue); font-weight: 400; }
+  .header-right { display: flex; align-items: center; gap: 10px; }
+  .property-selector {
+    background: var(--fill2);
+    border: none;
+    border-radius: 8px;
+    color: var(--label);
+    padding: 6px 10px;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    appearance: none;
+    -webkit-appearance: none;
+  }
+  .property-selector option { background: white; }
+  .btn-add-prop {
+    background: var(--blue);
+    color: white;
+    border: none;
+    border-radius: 8px;
+    padding: 7px 14px;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: opacity 0.15s;
+  }
+  .btn-add-prop:hover { opacity: 0.85; }
+
+  /* === LAYOUT === */
+  .app-body { display: flex; min-height: calc(100vh - 52px); }
+  .sidebar {
+    width: 230px;
+    flex-shrink: 0;
+    background: var(--sidebar-bg);
+    backdrop-filter: blur(20px) saturate(160%);
+    -webkit-backdrop-filter: blur(20px) saturate(160%);
+    border-right: 0.5px solid var(--separator);
+    padding: 16px 12px;
+    position: sticky;
+    top: 52px;
+    height: calc(100vh - 52px);
+    overflow-y: auto;
+  }
+  .sidebar-section { padding: 0 0 8px 0; }
+  .sidebar-label {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.4px;
+    text-transform: uppercase;
+    color: var(--label3);
+    padding: 8px 12px 4px;
+  }
+  .nav-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 12px;
+    color: var(--label2);
+    cursor: pointer;
+    border-radius: 10px;
+    transition: background 0.12s, color 0.12s;
+    font-size: 14px;
+    font-weight: 500;
+    margin-bottom: 1px;
+  }
+  .nav-item:hover { background: var(--fill2); color: var(--label); }
+  .nav-item.active { background: var(--blue-bg); color: var(--blue); }
+  .nav-icon { font-size: 16px; width: 22px; text-align: center; }
+
+  /* === MAIN === */
+  .main-content { flex: 1; padding: 24px 28px; max-width: 1200px; }
+
+  /* === CARDS === */
+  .card {
+    background: var(--card);
+    border-radius: var(--radius-lg);
+    padding: 18px 20px;
+    box-shadow: var(--shadow-sm);
+  }
+  .card-title {
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--label);
+    margin-bottom: 14px;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    letter-spacing: -0.1px;
+  }
+  .card-title .icon { font-size: 16px; }
+
+  /* === DASHBOARD GRID === */
+  .dashboard-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .dashboard-grid .span2 { grid-column: span 2; }
+  .dashboard-grid .span3 { grid-column: span 3; }
+
+  /* === WEATHER === */
+  .weather-main { display: flex; align-items: center; gap: 16px; margin-bottom: 14px; }
+  .weather-icon { font-size: 48px; }
+  .weather-temp { font-size: 44px; font-weight: 200; letter-spacing: -2px; color: var(--label); }
+  .weather-desc { color: var(--label2); font-size: 13px; margin-top: 1px; font-weight: 500; }
+  .weather-location { font-size: 11px; color: var(--label3); font-weight: 500; letter-spacing: 0.2px; margin-top: 2px; }
+  .weather-forecast { display: flex; gap: 6px; overflow-x: auto; padding-top: 2px; }
+  .forecast-day {
+    flex: 1; min-width: 62px;
+    background: var(--fill3);
+    border-radius: 10px;
+    padding: 8px 6px;
+    text-align: center;
+    font-size: 12px;
+  }
+  .forecast-day .day-name { font-weight: 600; color: var(--label2); margin-bottom: 3px; font-size: 11px; }
+  .forecast-day .day-icon { font-size: 19px; margin: 3px 0; }
+  .forecast-day .day-temp { font-weight: 600; color: var(--label); font-size: 13px; }
+  .forecast-day .day-rain { color: var(--blue); font-size: 10px; margin-top: 1px; }
+
+  /* === TIDES === */
+  .tide-row { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 0.5px solid var(--separator2); }
+  .tide-row:last-child { border-bottom: none; }
+  .tide-time { font-weight: 500; min-width: 65px; font-size: 14px; }
+  .tide-label {
+    font-size: 11px; font-weight: 700;
+    padding: 2px 8px; border-radius: 20px;
+    min-width: 38px; text-align: center; letter-spacing: 0.3px;
+  }
+  .tide-high { background: var(--teal-bg); color: #0a7a9e; }
+  .tide-low  { background: var(--orange-bg); color: #b86a00; }
+  .tide-height { margin-left: auto; font-size: 15px; font-weight: 600; letter-spacing: -0.3px; }
+  .tide-annual { margin-top: 14px; padding-top: 14px; border-top: 0.5px solid var(--separator); }
+  .tide-annual-row { display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 7px; }
+  .tide-annual-label { color: var(--label2); }
+  .tide-annual-val { font-weight: 600; }
+  .tide-annual-val.max { color: var(--teal); }
+  .tide-annual-val.min { color: var(--orange); }
+
+  /* === SECTION HEADER === */
+  .section-header { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 20px; }
+  .section-title { font-size: 26px; font-weight: 700; letter-spacing: -0.5px; color: var(--label); }
+  .section-subtitle { font-size: 13px; color: var(--label3); margin-top: 2px; font-weight: 400; }
+
+  .btn-primary {
+    background: var(--blue);
+    color: white;
+    border: none;
+    border-radius: 10px;
+    padding: 9px 16px;
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    white-space: nowrap;
+    transition: opacity 0.15s;
+    letter-spacing: -0.1px;
+  }
+  .btn-primary:hover { opacity: 0.85; }
+  .btn-danger { background: var(--red-bg); color: var(--red); border: none; border-radius: 8px; padding: 5px 11px; font-size: 12px; font-weight: 600; font-family: inherit; cursor: pointer; transition: opacity 0.15s; }
+  .btn-danger:hover { opacity: 0.75; }
+  .btn-edit { background: var(--fill2); color: var(--label2); border: none; border-radius: 8px; padding: 5px 11px; font-size: 12px; font-weight: 600; font-family: inherit; cursor: pointer; }
+  .btn-edit:hover { background: var(--fill1); }
+
+  /* === TABLE === */
+  .data-table { width: 100%; border-collapse: collapse; }
+  .data-table th {
+    background: var(--bg);
+    padding: 9px 14px;
+    text-align: left;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.4px;
+    text-transform: uppercase;
+    color: var(--label3);
+    border-bottom: 0.5px solid var(--separator);
+  }
+  .data-table td { padding: 12px 14px; border-bottom: 0.5px solid var(--separator2); font-size: 14px; }
+  .data-table tr:last-child td { border-bottom: none; }
+  .data-table tr:hover td { background: var(--bg); }
+  .badge {
+    display: inline-block;
+    padding: 3px 9px;
+    border-radius: 20px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.2px;
+  }
+  .badge-green  { background: var(--green-bg); color: #1a8f3c; }
+  .badge-yellow { background: var(--orange-bg); color: #b86a00; }
+  .badge-red    { background: var(--red-bg); color: var(--red); }
+  .badge-blue   { background: var(--blue-bg); color: var(--blue); }
+  .badge-gray   { background: var(--fill2); color: var(--label2); }
+
+  /* === MODAL === */
+  .modal-overlay {
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,0.35);
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+    z-index: 200;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+  .modal {
+    background: var(--card);
+    border-radius: var(--radius-xl);
+    padding: 26px 24px;
+    width: 100%;
+    max-width: 520px;
+    max-height: 88vh;
+    overflow-y: auto;
+    box-shadow: var(--shadow-lg);
+  }
+  .modal-title { font-size: 19px; font-weight: 700; letter-spacing: -0.3px; margin-bottom: 20px; }
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .form-grid .full { grid-column: span 2; }
+  .form-group { display: flex; flex-direction: column; gap: 5px; }
+  .form-label { font-size: 12px; font-weight: 600; color: var(--label3); letter-spacing: 0.3px; text-transform: uppercase; }
+  .form-input, .form-select, .form-textarea {
+    border: none;
+    border-radius: var(--radius-sm);
+    padding: 10px 12px;
+    font-family: inherit;
+    font-size: 14px;
+    color: var(--label);
+    background: var(--fill2);
+    transition: background 0.15s;
+    width: 100%;
+  }
+  .form-input:focus, .form-select:focus, .form-textarea:focus {
+    outline: 2px solid var(--blue);
+    outline-offset: 0;
+    background: white;
+  }
+  .form-textarea { resize: vertical; min-height: 78px; }
+  .modal-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 20px; }
+  .btn-cancel {
+    background: var(--fill2);
+    color: var(--label2);
+    border: none;
+    border-radius: 10px;
+    padding: 9px 16px;
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.12s;
+  }
+  .btn-cancel:hover { background: var(--fill1); }
+
+  /* === PLANTS === */
+  .plants-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; }
+  .plant-card { background: white; border-radius: var(--radius-lg); padding: 16px; box-shadow: var(--shadow-sm); }
+  .plant-name { font-size: 15px; font-weight: 700; letter-spacing: -0.2px; margin-bottom: 3px; }
+  .plant-type { font-size: 12px; color: var(--label3); margin-bottom: 12px; font-weight: 500; }
+  .plant-tasks { display: flex; flex-direction: column; gap: 6px; }
+  .plant-task { display: flex; align-items: flex-start; gap: 8px; font-size: 13px; }
+  .task-month { font-size: 11px; background: var(--fill2); padding: 2px 7px; border-radius: 6px; color: var(--label2); font-weight: 700; white-space: nowrap; }
+  .plant-actions { display: flex; gap: 6px; margin-top: 12px; padding-top: 10px; border-top: 0.5px solid var(--separator2); }
+
+  /* === DOCS === */
+  .doc-item {
+    display: flex; align-items: center; gap: 14px;
+    padding: 14px 16px;
+    background: white;
+    border-radius: var(--radius);
+    margin-bottom: 8px;
+    box-shadow: var(--shadow-sm);
+  }
+  .doc-icon { font-size: 26px; min-width: 34px; text-align: center; }
+  .doc-info { flex: 1; }
+  .doc-name { font-weight: 600; font-size: 14px; }
+  .doc-meta { font-size: 12px; color: var(--label3); margin-top: 2px; }
+  .doc-expiry { font-size: 12px; font-weight: 600; }
+  .doc-expiry.soon { color: var(--red); }
+  .doc-expiry.ok { color: var(--green); }
+
+  /* === TAX === */
+  .tax-summary { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 18px; }
+  .tax-stat { background: white; border-radius: var(--radius); padding: 14px 16px; text-align: center; box-shadow: var(--shadow-sm); }
+  .tax-stat-val { font-size: 24px; font-weight: 700; letter-spacing: -0.5px; }
+  .tax-stat-label { font-size: 11px; color: var(--label3); font-weight: 600; text-transform: uppercase; letter-spacing: 0.3px; margin-top: 2px; }
+
+  /* === PROP INFO === */
+  .prop-info-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 20px; }
+  .prop-info-label { font-size: 11px; color: var(--label3); text-transform: uppercase; letter-spacing: 0.4px; font-weight: 600; margin-bottom: 1px; }
+  .prop-info-val { font-size: 14px; font-weight: 500; }
+
+  /* === PAGES === */
+  .page { display: none; }
+  .page.active { display: block; }
+
+  /* === PROVIDERS === */
+  .provider-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 14px; }
+  .provider-card { background: white; border-radius: var(--radius-lg); padding: 16px; box-shadow: var(--shadow-sm); }
+  .provider-name { font-size: 15px; font-weight: 700; letter-spacing: -0.2px; margin-bottom: 3px; }
+  .provider-type { font-size: 12px; color: var(--label3); margin-bottom: 10px; font-weight: 500; }
+  .provider-detail { display: flex; align-items: center; gap: 7px; font-size: 13px; color: var(--label2); margin-bottom: 5px; }
+  .provider-rating { display: flex; gap: 2px; margin-bottom: 10px; }
+  .star { font-size: 14px; }
+  .star.filled { color: var(--orange); }
+  .star.empty { color: var(--fill1); }
+
+  /* === ALERTS === */
+  .alert { display: flex; align-items: flex-start; gap: 10px; padding: 12px 14px; border-radius: var(--radius); margin-bottom: 10px; font-size: 14px; }
+  .alert-warn { background: var(--orange-bg); color: #7a4e00; }
+  .alert-info  { background: var(--blue-bg); color: #004f9e; }
+  .alert-icon { font-size: 15px; margin-top: 1px; }
+
+  /* === SEASONAL CALENDAR === */
+  .month-row { display: flex; gap: 6px; margin-bottom: 6px; align-items: center; }
+  .month-label { min-width: 38px; font-size: 12px; font-weight: 600; color: var(--label2); }
+  .month-bar { flex: 1; height: 28px; border-radius: 6px; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; }
+  .bar-prune     { background: var(--orange-bg); color: #b86a00; }
+  .bar-fertilize { background: var(--green-bg);  color: #1a8f3c; }
+  .bar-trim      { background: var(--blue-bg);   color: var(--blue); }
+  .bar-none      { background: var(--fill3); color: var(--label4); }
+
+  /* === CALENDAR === */
+  .cal-nav { display: flex; align-items: center; gap: 12px; }
+  .cal-nav-btn {
+    background: var(--fill2); border: none; border-radius: 8px;
+    width: 32px; height: 32px; font-size: 15px; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    font-family: inherit; font-weight: 600; color: var(--blue);
+    transition: background 0.12s;
+  }
+  .cal-nav-btn:hover { background: var(--fill1); }
+  .cal-month-label { font-size: 20px; font-weight: 700; letter-spacing: -0.4px; min-width: 210px; }
+  .cal-grid {
+    display: grid; grid-template-columns: repeat(7, 1fr);
+    gap: 1px; background: var(--separator2);
+    border: 1px solid var(--separator2); border-radius: var(--radius-lg);
+    overflow: hidden; margin-top: 14px;
+  }
+  .cal-dow {
+    background: var(--bg);
+    color: var(--label3);
+    text-align: center; padding: 8px 4px;
+    font-size: 11px; font-weight: 700; letter-spacing: 0.4px; text-transform: uppercase;
+  }
+  .cal-cell { background: white; min-height: 94px; padding: 6px; cursor: pointer; transition: background 0.1s; }
+  .cal-cell:hover { background: #f9f9fb; }
+  .cal-cell.other-month { background: var(--bg); }
+  .cal-cell.other-month .cal-day-num { color: var(--label4); }
+  .cal-cell.today .cal-day-num { background: var(--blue); color: white; border-radius: 50%; width: 24px; height: 24px; display: flex; align-items: center; justify-content: center; font-weight: 700; }
+  .cal-day-num { font-size: 13px; font-weight: 600; color: var(--label); margin-bottom: 3px; width: 24px; height: 24px; display: flex; align-items: center; justify-content: center; }
+  .cal-event { font-size: 11px; font-weight: 600; padding: 2px 5px; border-radius: 4px; margin-bottom: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
+  .cal-event:hover { opacity: 0.8; }
+  .ev-blue   { background: var(--blue-bg);   color: var(--blue); }
+  .ev-green  { background: var(--green-bg);  color: #1a8f3c; }
+  .ev-red    { background: var(--red-bg);    color: var(--red); }
+  .ev-gold   { background: var(--orange-bg); color: #b86a00; }
+  .ev-purple { background: var(--purple-bg); color: var(--purple); }
+  .ev-sage   { background: var(--teal-bg);   color: #0a7a9e; }
+  .cal-agenda { margin-top: 20px; }
+  .agenda-day { margin-bottom: 14px; }
+  .agenda-date { font-size: 11px; font-weight: 700; letter-spacing: 0.5px; color: var(--label3); text-transform: uppercase; margin-bottom: 6px; }
+  .agenda-event { display: flex; align-items: center; gap: 10px; padding: 10px 14px; background: white; border-radius: var(--radius); margin-bottom: 4px; font-size: 13px; box-shadow: var(--shadow-sm); }
+  .agenda-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+  .agenda-title { flex: 1; font-weight: 500; }
+  .agenda-time { color: var(--label3); font-size: 12px; font-weight: 500; }
+  .color-swatch { width: 22px; height: 22px; border-radius: 50%; cursor: pointer; border: 2px solid transparent; flex-shrink: 0; }
+  .color-swatch.selected { border-color: var(--label); }
+  .color-row { display: flex; gap: 8px; align-items: center; margin-top: 4px; }
+
+  /* === UTILITY === */
+  .mt12 { margin-top: 12px; }
+  .mt20 { margin-top: 20px; }
+  .flex-between { display: flex; justify-content: space-between; align-items: center; }
+  .text-muted { color: var(--label3); font-size: 13px; }
+  .empty-state { text-align: center; padding: 44px 20px; color: var(--label3); }
+  .empty-state .empty-icon { font-size: 38px; margin-bottom: 10px; opacity: 0.5; }
+  .empty-state .empty-text { font-size: 14px; font-weight: 500; }
+  .tag { display: inline-block; padding: 2px 8px; border-radius: 6px; font-size: 11px; font-weight: 700; background: var(--fill2); color: var(--label2); margin-right: 4px; }
+
+  @media (max-width: 900px) {
+    .sidebar { width: 60px; padding: 16px 8px; }
+    .nav-item span { display: none; }
+    .sidebar-label { display: none; }
+    .dashboard-grid { grid-template-columns: 1fr; }
+    .dashboard-grid .span2, .dashboard-grid .span3 { grid-column: span 1; }
+    .main-content { padding: 16px; }
+    .tax-summary { grid-template-columns: 1fr 1fr; }
+  }
+  /* === GOOGLE DRIVE SYNC === */
+  .sync-bar {
+    display: flex; align-items: center; gap: 8px;
+    padding: 0 10px;
+    border-left: 1px solid var(--separator);
+    margin-left: 4px;
+  }
+  .sync-status {
+    display: flex; align-items: center; gap: 5px;
+    font-size: 12px; font-weight: 600; color: var(--label3);
+    white-space: nowrap;
+  }
+  .sync-dot {
+    width: 7px; height: 7px; border-radius: 50%;
+    background: var(--label4); flex-shrink: 0;
+    transition: background 0.3s;
+  }
+  .sync-dot.synced  { background: var(--green); }
+  .sync-dot.syncing { background: var(--orange); animation: pulse 1s infinite; }
+  .sync-dot.error   { background: var(--red); }
+  .sync-dot.connected { background: var(--blue); }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+  .btn-sync {
+    background: var(--fill2); color: var(--label2);
+    border: none; border-radius: 8px;
+    padding: 5px 11px; font-size: 12px; font-weight: 600;
+    font-family: inherit; cursor: pointer; transition: background 0.12s;
+    white-space: nowrap;
+  }
+  .btn-sync:hover { background: var(--fill1); }
+  .btn-sync.gdrive-connected { background: var(--blue-bg); color: var(--blue); }
+  .gdrive-setup {
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,0.4);
+    backdrop-filter: blur(8px);
+    z-index: 300;
+    display: flex; align-items: center; justify-content: center; padding: 20px;
+  }
+  .gdrive-setup-card {
+    background: white; border-radius: 20px;
+    padding: 32px 28px; max-width: 480px; width: 100%;
+    box-shadow: var(--shadow-lg);
+  }
+  .gdrive-setup-title { font-size: 20px; font-weight: 700; letter-spacing: -0.3px; margin-bottom: 6px; }
+  .gdrive-setup-sub { font-size: 14px; color: var(--label2); margin-bottom: 24px; line-height: 1.5; }
+  .gdrive-step { display: flex; gap: 14px; align-items: flex-start; margin-bottom: 18px; }
+  .gdrive-step-num {
+    width: 28px; height: 28px; border-radius: 50%;
+    background: var(--blue); color: white;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 13px; font-weight: 700; flex-shrink: 0; margin-top: 1px;
+  }
+  .gdrive-step-text { font-size: 14px; color: var(--label); line-height: 1.5; }
+  .gdrive-step-text strong { font-weight: 700; }
+  .gdrive-step-text code {
+    background: var(--fill2); padding: 1px 6px; border-radius: 5px;
+    font-family: 'SF Mono', 'Menlo', monospace; font-size: 12px;
+  }
+  .gdrive-input-row { display: flex; gap: 8px; margin-top: 20px; }
+  .gdrive-client-input {
+    flex: 1; border: none; border-radius: 10px;
+    background: var(--fill2); padding: 10px 14px;
+    font-family: inherit; font-size: 14px; color: var(--label);
+  }
+  .gdrive-client-input:focus { outline: 2px solid var(--blue); background: white; }
+  .btn-gdrive-connect {
+    background: var(--blue); color: white; border: none; border-radius: 10px;
+    padding: 10px 18px; font-family: inherit; font-size: 14px; font-weight: 700;
+    cursor: pointer; white-space: nowrap; transition: opacity 0.15s;
+  }
+  .btn-gdrive-connect:hover { opacity: 0.85; }
+  .btn-gdrive-skip { background: none; border: none; color: var(--label3); font-family: inherit; font-size: 13px; font-weight: 600; cursor: pointer; margin-top: 14px; display: block; text-align: center; width: 100%; }
+  .gdrive-error { color: var(--red); font-size: 13px; margin-top: 10px; font-weight: 500; display: none; }
+
+</style>
+</head>
+<body>
+
+<header class="app-header">
+  <div class="app-logo">Homestead <span>Manager</span></div>
+  <div class="header-right">
+    <select class="property-selector" id="propertySelect" onchange="switchProperty(this.value)">
+      <option value="0">📍 17071 SR-106, Belfair WA</option>
+    </select>
+    <div class="sync-bar">
+      <div class="sync-status"><div class="sync-dot" id="syncDot"></div><span id="syncLabel">Not connected</span></div>
+      <button class="btn-sync" id="syncBtn" onclick="handleSyncBtn()">Connect Drive</button>
+    </div>
+    <button class="btn-add-prop" onclick="openAddPropertyModal()">+ Add Property</button>
+  </div>
+</header>
+
+<div class="app-body">
+  <!-- SIDEBAR NAV -->
+  <nav class="sidebar">
+    <div class="sidebar-section">
+      <div class="sidebar-label">Overview</div>
+      <div class="nav-item active" onclick="showPage('dashboard')">
+        <span class="nav-icon">🏡</span><span>Dashboard</span>
+      </div>
+    </div>
+    <div class="sidebar-section">
+      <div class="sidebar-label">Property</div>
+      <div class="nav-item" onclick="showPage('taxes')">
+        <span class="nav-icon">🧾</span><span>Taxes</span>
+      </div>
+      <div class="nav-item" onclick="showPage('providers')">
+        <span class="nav-icon">🔧</span><span>Service Providers</span>
+      </div>
+      <div class="nav-item" onclick="showPage('documents')">
+        <span class="nav-icon">📁</span><span>Documents</span>
+      </div>
+    </div>
+    <div class="sidebar-section">
+      <div class="sidebar-label">Land</div>
+      <div class="nav-item" onclick="showPage('plants')">
+        <span class="nav-icon">🌿</span><span>Plants & Garden</span>
+      </div>
+    </div>
+    <div class="sidebar-section">
+      <div class="sidebar-label">Environment</div>
+      <div class="nav-item" onclick="showPage('weather')">
+        <span class="nav-icon">🌤️</span><span>Weather & Tides</span>
+      </div>
+    </div>
+    <div class="sidebar-section">
+      <div class="sidebar-label">Schedule</div>
+      <div class="nav-item" onclick="showPage('calendar')">
+        <span class="nav-icon">📅</span><span>Calendar</span>
+      </div>
+    </div>
+  </nav>
+
+  <!-- MAIN -->
+  <main class="main-content">
+
+    <!-- DASHBOARD PAGE -->
+    <div id="page-dashboard" class="page active">
+      <div class="section-header">
+        <div>
+          <div class="section-title">Good morning 🌲</div>
+          <div class="section-subtitle" id="dashPropertyAddress">17071 State Route 106 · Belfair, WA 98528 · Mason County</div>
+        </div>
+        <div id="dashDate" class="text-muted"></div>
+      </div>
+
+      <div id="dashAlerts"></div>
+
+      <div class="dashboard-grid">
+        <!-- Weather Widget -->
+        <div class="card">
+          <div class="card-title"><span class="icon">🌤️</span> Weather</div>
+          <div class="weather-main">
+            <div class="weather-icon" id="wx-icon">⛅</div>
+            <div>
+              <div class="weather-temp" id="wx-temp">63°F</div>
+              <div class="weather-desc" id="wx-desc">Partly Sunny</div>
+              <div class="weather-location">Belfair, WA</div>
+            </div>
+          </div>
+          <div class="weather-forecast" id="wx-forecast"></div>
+        </div>
+
+        <!-- Tides Widget -->
+        <div class="card">
+          <div class="card-title"><span class="icon">🌊</span> Hood Canal Tides</div>
+          <div id="today-tides"></div>
+          <div class="tide-annual">
+            <div class="text-muted" style="font-size:11px;letter-spacing:1px;text-transform:uppercase;font-weight:600;margin-bottom:8px;">2026 Annual Extremes</div>
+            <div class="tide-annual-row"><span class="tide-annual-label">Highest High Tide</span><span class="tide-annual-val max">+14.2 ft</span></div>
+            <div class="tide-annual-row"><span class="tide-annual-label">Lowest Low Tide</span><span class="tide-annual-val min">−2.1 ft</span></div>
+            <div class="tide-annual-row"><span class="tide-annual-label">Data Source</span><span style="font-size:12px;color:var(--sage)">NOAA / Lynch Cove</span></div>
+          </div>
+        </div>
+
+        <!-- Property Info -->
+        <div class="card">
+          <div class="card-title"><span class="icon">🏡</span> Property Details</div>
+          <div id="dashPropInfo" class="prop-info-grid"></div>
+        </div>
+
+        <!-- Quick Stats -->
+        <div class="card span2">
+          <div class="card-title"><span class="icon">📊</span> At a Glance</div>
+          <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px;" id="dashStats"></div>
+        </div>
+
+        <!-- Upcoming Tasks -->
+        <div class="card span3">
+          <div class="card-title"><span class="icon">📋</span> Upcoming & Reminders</div>
+          <div id="dashReminders"></div>
+        </div>
+      </div>
+    </div><!-- /dashboard -->
+
+    <!-- TAXES PAGE -->
+    <div id="page-taxes" class="page">
+      <div class="section-header">
+        <div>
+          <div class="section-title">Property Taxes</div>
+          <div class="section-subtitle" id="taxPropertyLabel"></div>
+        </div>
+        <button class="btn-primary" onclick="openTaxModal()">+ Add Payment</button>
+      </div>
+      <div class="tax-summary" id="taxSummary"></div>
+      <div class="card">
+        <table class="data-table" id="taxTable">
+          <thead>
+            <tr>
+              <th>Year</th>
+              <th>Due Date</th>
+              <th>Amount</th>
+              <th>Paid Date</th>
+              <th>Status</th>
+              <th>Notes</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="taxTableBody"></tbody>
+        </table>
+      </div>
+    </div><!-- /taxes -->
+
+    <!-- SERVICE PROVIDERS PAGE -->
+    <div id="page-providers" class="page">
+      <div class="section-header">
+        <div>
+          <div class="section-title">Service Providers</div>
+          <div class="section-subtitle">Contractors, utilities, and maintenance services</div>
+        </div>
+        <button class="btn-primary" onclick="openProviderModal()">+ Add Provider</button>
+      </div>
+      <div class="provider-grid" id="providerGrid"></div>
+    </div><!-- /providers -->
+
+    <!-- DOCUMENTS PAGE -->
+    <div id="page-documents" class="page">
+      <div class="section-header">
+        <div>
+          <div class="section-title">Documents & Warranties</div>
+          <div class="section-subtitle">Deeds, warranties, insurance, and property documents</div>
+        </div>
+        <button class="btn-primary" onclick="openDocModal()">+ Add Document</button>
+      </div>
+      <div id="docList"></div>
+    </div><!-- /documents -->
+
+    <!-- PLANTS PAGE -->
+    <div id="page-plants" class="page">
+      <div class="section-header">
+        <div>
+          <div class="section-title">Plants & Garden</div>
+          <div class="section-subtitle">Care schedules, pruning, and seasonal tasks</div>
+        </div>
+        <button class="btn-primary" onclick="openPlantModal()">+ Add Plant</button>
+      </div>
+      <div class="alert alert-info">
+        <span class="alert-icon">ℹ️</span>
+        <div><strong>May Care Reminder:</strong> Good time to fertilize established shrubs and ornamentals in the Pacific Northwest. Watch for aphids on new growth.</div>
+      </div>
+      <div class="plants-grid" id="plantsGrid"></div>
+    </div><!-- /plants -->
+
+    <!-- WEATHER DETAIL PAGE -->
+    <div id="page-weather" class="page">
+      <div class="section-header">
+        <div>
+          <div class="section-title">Weather & Tides</div>
+          <div class="section-subtitle">Hood Canal — Belfair / Lynch Cove area</div>
+        </div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;">
+        <!-- Full weather -->
+        <div class="card">
+          <div class="card-title"><span class="icon">🌦️</span> 5-Day Forecast</div>
+          <div id="weather-full-forecast"></div>
+        </div>
+        <!-- Full tides -->
+        <div class="card">
+          <div class="card-title"><span class="icon">🌊</span> Today's Tide Schedule</div>
+          <div id="tides-full"></div>
+          <div class="tide-annual mt12">
+            <div class="card-title" style="font-size:14px;margin-bottom:10px;"><span class="icon">📅</span> 2026 Annual Extremes</div>
+            <div class="tide-annual-row"><span class="tide-annual-label">Peak High Tide (year)</span><span class="tide-annual-val max">14.2 ft</span></div>
+            <div class="tide-annual-row"><span class="tide-annual-label">Extreme Low Tide (year)</span><span class="tide-annual-val min">−2.1 ft</span></div>
+            <div class="tide-annual-row"><span class="tide-annual-label">Mean High Water</span><span class="tide-annual-val">12.1 ft</span></div>
+            <div class="tide-annual-row"><span class="tide-annual-label">Mean Low Water</span><span class="tide-annual-val">1.8 ft</span></div>
+            <div class="tide-annual-row"><span class="tide-annual-label">NOAA Station</span><span class="tide-annual-val" style="font-size:12px;">Lynch Cove Dock, WA</span></div>
+            <div class="tide-annual-row"><span class="tide-annual-label">Station ID</span><span class="tide-annual-val" style="font-size:12px;">9445441</span></div>
+            <a href="https://tidesandcurrents.noaa.gov/noaatideannual.html?id=9445441" target="_blank" style="font-size:12px;color:var(--water);display:block;margin-top:8px;">View full NOAA tide tables →</a>
+          </div>
+        </div>
+      </div>
+      <!-- Seasonal plant care calendar -->
+      <div class="card mt20">
+        <div class="card-title"><span class="icon">🗓️</span> Pacific Northwest Seasonal Plant Care Guide</div>
+        <p class="text-muted" style="margin-bottom:16px;">General guidance for Mason County, WA — adjust for your specific plants.</p>
+        <div id="seasonalCalendar"></div>
+      </div>
+    </div><!-- /weather -->
+
+
+    <!-- CALENDAR PAGE -->
+    <div id="page-calendar" class="page">
+      <div class="section-header">
+        <div class="cal-nav">
+          <button class="cal-nav-btn" onclick="calPrev()">&#8592;</button>
+          <div class="cal-month-label" id="calMonthLabel"></div>
+          <button class="cal-nav-btn" onclick="calNext()">&#8594;</button>
+          <button class="cal-nav-btn" onclick="calToday()" title="Today" style="width:auto;padding:0 12px;font-size:13px;font-weight:600;">Today</button>
+        </div>
+        <button class="btn-primary" onclick="openCalEventModal()">+ Add Event</button>
+      </div>
+      <div class="cal-grid" id="calGrid"></div>
+      <div class="cal-agenda">
+        <div class="card-title" style="margin-bottom:12px;"><span class="icon">📋</span> Upcoming Events</div>
+        <div id="calAgenda"></div>
+      </div>
+    </div><!-- /calendar -->
+
+  </main>
+</div>
+
+<!-- MODALS -->
+<div id="modalOverlay" class="modal-overlay" style="display:none;" onclick="closeModalOnOverlay(event)">
+
+  <!-- Add Property Modal -->
+  <div id="addPropertyModal" class="modal" style="display:none;">
+    <div class="modal-title">Add Property</div>
+    <div class="form-grid">
+      <div class="form-group full"><label class="form-label">Address</label><input class="form-input" id="newPropAddress" placeholder="123 Main St"/></div>
+      <div class="form-group"><label class="form-label">City</label><input class="form-input" id="newPropCity" placeholder="Belfair"/></div>
+      <div class="form-group"><label class="form-label">State</label><select class="form-select" id="newPropState"><option>WA</option><option>AZ</option><option>Other</option></select></div>
+      <div class="form-group"><label class="form-label">ZIP</label><input class="form-input" id="newPropZip" placeholder="98528"/></div>
+      <div class="form-group"><label class="form-label">County</label><input class="form-input" id="newPropCounty" placeholder="Mason"/></div>
+      <div class="form-group"><label class="form-label">Parcel Number</label><input class="form-input" id="newPropParcel" placeholder="12345-67-89"/></div>
+      <div class="form-group"><label class="form-label">Lot Size</label><input class="form-input" id="newPropLot" placeholder="1.2 acres"/></div>
+      <div class="form-group"><label class="form-label">Year Built</label><input class="form-input" id="newPropYear" placeholder="1985"/></div>
+      <div class="form-group full"><label class="form-label">Notes</label><textarea class="form-textarea" id="newPropNotes" placeholder="Access codes, special notes..."></textarea></div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="closeModal()">Cancel</button>
+      <button class="btn-primary" onclick="saveProperty()">Save Property</button>
+    </div>
+  </div>
+
+  <!-- Tax Modal -->
+  <div id="taxModal" class="modal" style="display:none;">
+    <div class="modal-title">Add Tax Payment</div>
+    <div class="form-grid">
+      <div class="form-group"><label class="form-label">Tax Year</label><input class="form-input" id="taxYear" placeholder="2026"/></div>
+      <div class="form-group"><label class="form-label">Amount</label><input class="form-input" id="taxAmount" placeholder="$2,450.00"/></div>
+      <div class="form-group"><label class="form-label">Due Date</label><input class="form-input" type="date" id="taxDue"/></div>
+      <div class="form-group"><label class="form-label">Paid Date</label><input class="form-input" type="date" id="taxPaid"/></div>
+      <div class="form-group"><label class="form-label">Installment</label><select class="form-select" id="taxInstall"><option>Full Year</option><option>1st Half</option><option>2nd Half</option></select></div>
+      <div class="form-group"><label class="form-label">Status</label><select class="form-select" id="taxStatus"><option>Paid</option><option>Due</option><option>Overdue</option></select></div>
+      <div class="form-group full"><label class="form-label">Notes</label><input class="form-input" id="taxNotes" placeholder="Confirmation #, etc."/></div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="closeModal()">Cancel</button>
+      <button class="btn-primary" onclick="saveTax()">Save</button>
+    </div>
+  </div>
+
+  <!-- Provider Modal -->
+  <div id="providerModal" class="modal" style="display:none;">
+    <div class="modal-title">Add Service Provider</div>
+    <div class="form-grid">
+      <div class="form-group full"><label class="form-label">Business Name</label><input class="form-input" id="provName" placeholder="Acme Plumbing"/></div>
+      <div class="form-group"><label class="form-label">Service Type</label><select class="form-select" id="provType">
+        <option>Plumbing</option><option>Electrical</option><option>HVAC</option><option>Landscaping</option><option>Roofing</option><option>Pest Control</option><option>Septic</option><option>Well/Water</option><option>Utility</option><option>Insurance</option><option>General Contractor</option><option>Other</option>
+      </select></div>
+      <div class="form-group"><label class="form-label">Phone</label><input class="form-input" id="provPhone" placeholder="(360) 555-1234"/></div>
+      <div class="form-group"><label class="form-label">Email</label><input class="form-input" id="provEmail" placeholder="contact@example.com"/></div>
+      <div class="form-group full"><label class="form-label">Website</label><input class="form-input" id="provWeb" placeholder="https://"/></div>
+      <div class="form-group"><label class="form-label">Rating (1–5)</label><input class="form-input" id="provRating" type="number" min="1" max="5" placeholder="5"/></div>
+      <div class="form-group"><label class="form-label">Last Used</label><input class="form-input" type="date" id="provLastUsed"/></div>
+      <div class="form-group full"><label class="form-label">Notes</label><textarea class="form-textarea" id="provNotes" placeholder="Reliable, contact Joe directly..."></textarea></div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="closeModal()">Cancel</button>
+      <button class="btn-primary" onclick="saveProvider()">Save Provider</button>
+    </div>
+  </div>
+
+  <!-- Document Modal -->
+  <div id="docModal" class="modal" style="display:none;">
+    <div class="modal-title">Add Document</div>
+    <div class="form-grid">
+      <div class="form-group full"><label class="form-label">Document Name</label><input class="form-input" id="docName" placeholder="Roof Warranty"/></div>
+      <div class="form-group"><label class="form-label">Category</label><select class="form-select" id="docCategory">
+        <option>Deed/Title</option><option>Insurance</option><option>Warranty</option><option>Survey</option><option>Permit</option><option>HOA</option><option>Utility</option><option>Tax Record</option><option>Inspection</option><option>Other</option>
+      </select></div>
+      <div class="form-group"><label class="form-label">Issuer</label><input class="form-input" id="docIssuer" placeholder="Owens Corning"/></div>
+      <div class="form-group"><label class="form-label">Date</label><input class="form-input" type="date" id="docDate"/></div>
+      <div class="form-group"><label class="form-label">Expiry Date</label><input class="form-input" type="date" id="docExpiry"/></div>
+      <div class="form-group"><label class="form-label">File/Link</label><input class="form-input" id="docLink" placeholder="URL or file path"/></div>
+      <div class="form-group full"><label class="form-label">Notes</label><textarea class="form-textarea" id="docNotes" placeholder="Coverage details, claim process..."></textarea></div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="closeModal()">Cancel</button>
+      <button class="btn-primary" onclick="saveDoc()">Save Document</button>
+    </div>
+  </div>
+
+  <!-- Plant Modal -->
+  <div id="plantModal" class="modal" style="display:none;">
+    <div class="modal-title">Add Plant</div>
+    <div class="form-grid">
+      <div class="form-group full"><label class="form-label">Plant Name</label><input class="form-input" id="plantName" placeholder="Rhododendron"/></div>
+      <div class="form-group"><label class="form-label">Type</label><select class="form-select" id="plantType">
+        <option>Shrub</option><option>Tree</option><option>Perennial</option><option>Annual</option><option>Evergreen</option><option>Fruit Tree</option><option>Berry</option><option>Ground Cover</option><option>Ornamental Grass</option><option>Rose</option><option>Fern</option><option>Other</option>
+      </select></div>
+      <div class="form-group"><label class="form-label">Location on Property</label><input class="form-input" id="plantLocation" placeholder="Front yard, south bed"/></div>
+      <div class="form-group"><label class="form-label">Prune Months</label><input class="form-input" id="plantPrune" placeholder="Jun, Jul"/></div>
+      <div class="form-group"><label class="form-label">Fertilize Months</label><input class="form-input" id="plantFertilize" placeholder="Mar, May, Sep"/></div>
+      <div class="form-group"><label class="form-label">Trim Months</label><input class="form-input" id="plantTrim" placeholder="Apr, Aug"/></div>
+      <div class="form-group full"><label class="form-label">Notes</label><textarea class="form-textarea" id="plantNotes" placeholder="Acid-loving, needs good drainage..."></textarea></div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="closeModal()">Cancel</button>
+      <button class="btn-primary" onclick="savePlant()">Save Plant</button>
+    </div>
+  </div>
+
+
+  <!-- Calendar Event Modal -->
+  <div id="calEventModal" class="modal" style="display:none;">
+    <div class="modal-title" id="calModalTitle">Add Event</div>
+    <input type="hidden" id="calEventId"/>
+    <div class="form-grid">
+      <div class="form-group full"><label class="form-label">Event Title</label><input class="form-input" id="calTitle" placeholder="Septic pump-out scheduled"/></div>
+      <div class="form-group"><label class="form-label">Date</label><input class="form-input" type="date" id="calDate"/></div>
+      <div class="form-group"><label class="form-label">Time (optional)</label><input class="form-input" type="time" id="calTime"/></div>
+      <div class="form-group"><label class="form-label">End Date (optional)</label><input class="form-input" type="date" id="calEndDate"/></div>
+      <div class="form-group"><label class="form-label">Category</label><select class="form-select" id="calCategory">
+        <option value="blue">General</option>
+        <option value="green">Maintenance</option>
+        <option value="red">Urgent / Due Date</option>
+        <option value="gold">Tax / Financial</option>
+        <option value="purple">Personal</option>
+        <option value="sage">Garden / Plants</option>
+      </select></div>
+      <div class="form-group full"><label class="form-label">Notes</label><textarea class="form-textarea" id="calNotes" placeholder="Optional details..."></textarea></div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="closeModal()">Cancel</button>
+      <button class="btn-danger" id="calDeleteBtn" style="display:none;margin-right:auto;" onclick="deleteCalEvent()">Delete</button>
+      <button class="btn-primary" onclick="saveCalEvent()">Save Event</button>
+    </div>
+  </div>
+
+</div><!-- /modal overlay -->
+
+<script>
+// ============================================================
+// DATA STORE (localStorage)
+// ============================================================
+const KEYS = {
+  properties: 'hm_properties',
+  currentProp: 'hm_currentProp',
+  taxes: 'hm_taxes',
+  providers: 'hm_providers',
+  docs: 'hm_docs',
+  plants: 'hm_plants',
+  calendar: 'hm_calendar',
+};
+
+function load(key) { try { return JSON.parse(localStorage.getItem(key)) || null; } catch { return null; } }
+function save(key, val) { localStorage.setItem(key, JSON.stringify(val)); }
+
+// Init default data
+function initData() {
+  if (!load(KEYS.properties)) {
+    const props = [{
+      id: 0,
+      address: '17071 State Route 106',
+      city: 'Belfair',
+      state: 'WA',
+      zip: '98528',
+      county: 'Mason',
+      parcel: '32202-52-00011',
+      lot: '~0.34 acres',
+      yearBuilt: '1972',
+      notes: 'Hood Canal waterfront area. On SR-106 near Lynch Cove.',
+    }];
+    save(KEYS.properties, props);
+    save(KEYS.currentProp, 0);
+  }
+  if (!load(KEYS.taxes)) {
+    save(KEYS.taxes, [
+      { id: 1, propId: 0, year: '2025', installment: '1st Half', amount: '1,812.00', due: '2025-04-30', paid: '2025-04-15', status: 'Paid', notes: 'Paid via Mason County online portal' },
+      { id: 2, propId: 0, year: '2025', installment: '2nd Half', amount: '1,812.00', due: '2025-10-31', paid: '2025-10-20', status: 'Paid', notes: '' },
+      { id: 3, propId: 0, year: '2026', installment: '1st Half', amount: '1,865.00', due: '2026-04-30', paid: '', status: 'Overdue', notes: '' },
+      { id: 4, propId: 0, year: '2026', installment: '2nd Half', amount: '1,865.00', due: '2026-10-31', paid: '', status: 'Due', notes: '' },
+    ]);
+  }
+  if (!load(KEYS.providers)) {
+    save(KEYS.providers, [
+      { id: 1, propId: 0, name: 'Hood Canal Septic Services', type: 'Septic', phone: '(360) 275-5555', email: '', web: '', rating: 4, lastUsed: '2024-09-10', notes: 'Annual pump-out service. Reliable.' },
+      { id: 2, propId: 0, name: 'Mason County PUD #1', type: 'Utility', phone: '(360) 426-8255', email: 'customerservice@masonpud1.org', web: 'https://www.masonpud1.org', rating: 3, lastUsed: '', notes: 'Electric utility provider for the area.' },
+      { id: 3, propId: 0, name: 'Peninsula Well & Pump', type: 'Well/Water', phone: '(360) 779-7777', email: '', web: '', rating: 5, lastUsed: '2023-06-01', notes: 'Annual well inspection. Contact Mike.' },
+    ]);
+  }
+  if (!load(KEYS.docs)) {
+    save(KEYS.docs, [
+      { id: 1, propId: 0, name: 'Warranty Deed', category: 'Deed/Title', issuer: 'Mason County Auditor', date: '2019-08-15', expiry: '', link: '', notes: 'Original deed on file. Mason County recording #2019-0815.' },
+      { id: 2, propId: 0, name: 'Homeowners Insurance', category: 'Insurance', issuer: 'State Farm', date: '2025-06-01', expiry: '2026-06-01', link: '', notes: 'Policy #HO-4452198. Agent: (360) 555-9800. Renew annually.' },
+      { id: 3, propId: 0, name: 'Roof Warranty (30-yr)', category: 'Warranty', issuer: 'CertainTeed', date: '2018-05-20', expiry: '2048-05-20', link: '', notes: 'Landmark shingles. Installed by Olympic Roofing Co.' },
+      { id: 4, propId: 0, name: 'Septic Inspection Report', category: 'Inspection', issuer: 'Mason County EH', date: '2024-09-15', expiry: '', link: '', notes: '1200-gallon tank. Next pumping due 2026.' },
+    ]);
+  }
+  if (!load(KEYS.plants)) {
+    save(KEYS.plants, [
+      { id: 1, propId: 0, name: 'Rhododendron', type: 'Shrub', location: 'Front yard', prune: 'Jun', fertilize: 'Apr, Sep', trim: '', notes: 'Acid-loving. Prune immediately after blooming.' },
+      { id: 2, propId: 0, name: 'Douglas Fir', type: 'Tree', location: 'Back property line', prune: 'Aug, Sep', fertilize: '', trim: 'Aug', notes: 'Limb up bottom 8 ft for fire safety.' },
+      { id: 3, propId: 0, name: 'Hydrangea', type: 'Shrub', location: 'East side', prune: 'Mar', fertilize: 'May, Jul', trim: 'Mar', notes: 'Bigleaf variety. Blooms on old wood.' },
+      { id: 4, propId: 0, name: 'Salal', type: 'Ground Cover', location: 'Under fir trees', prune: 'Mar, Apr', fertilize: '', trim: 'Mar', notes: 'Native. Very low maintenance. Spreads readily.' },
+      { id: 5, propId: 0, name: 'Blueberry (Highbush)', type: 'Berry', location: 'Garden bed', prune: 'Feb, Mar', fertilize: 'Mar, Jun', trim: '', notes: 'Acid soil required. Use rhodo fertilizer.' },
+    ]);
+  }
+}
+
+// ============================================================
+// NAVIGATION
+// ============================================================
+function showPage(name) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('page-' + name).classList.add('active');
+  event.currentTarget.classList.add('active');
+  renderPage(name);
+}
+
+function renderPage(name) {
+  if (name === 'dashboard') renderDashboard();
+  else if (name === 'taxes') renderTaxes();
+  else if (name === 'providers') renderProviders();
+  else if (name === 'documents') renderDocs();
+  else if (name === 'plants') renderPlants();
+  else if (name === 'weather') renderWeatherDetail();
+  else if (name === 'calendar') renderCalendar();
+}
+
+// ============================================================
+// PROPERTY MGMT
+// ============================================================
+function getCurrentProp() {
+  const idx = load(KEYS.currentProp) ?? 0;
+  const props = load(KEYS.properties) || [];
+  return props.find(p => p.id === idx) || props[0];
+}
+
+function switchProperty(id) {
+  save(KEYS.currentProp, parseInt(id));
+  renderDashboard();
+}
+
+function populatePropertySelector() {
+  const sel = document.getElementById('propertySelect');
+  const props = load(KEYS.properties) || [];
+  sel.innerHTML = props.map(p => `<option value="${p.id}">📍 ${p.address}, ${p.city} ${p.state}</option>`).join('');
+  const cur = load(KEYS.currentProp) ?? 0;
+  sel.value = cur;
+}
+
+function openAddPropertyModal() {
+  document.getElementById('addPropertyModal').style.display = 'block';
+  document.getElementById('modalOverlay').style.display = 'flex';
+}
+
+function saveProperty() {
+  const props = load(KEYS.properties) || [];
+  const newId = Math.max(...props.map(p => p.id), -1) + 1;
+  props.push({
+    id: newId,
+    address: document.getElementById('newPropAddress').value,
+    city: document.getElementById('newPropCity').value,
+    state: document.getElementById('newPropState').value,
+    zip: document.getElementById('newPropZip').value,
+    county: document.getElementById('newPropCounty').value,
+    parcel: document.getElementById('newPropParcel').value,
+    lot: document.getElementById('newPropLot').value,
+    yearBuilt: document.getElementById('newPropYear').value,
+    notes: document.getElementById('newPropNotes').value,
+  });
+  save(KEYS.properties, props);
+  save(KEYS.currentProp, newId);
+  populatePropertySelector();
+  closeModal();
+  renderDashboard();
+}
+
+// ============================================================
+// WEATHER (live data from Open-Meteo — free, no API key)
+// ============================================================
+const WEATHER_ICONS = {
+  0: '☀️', 1: '🌤️', 2: '⛅', 3: '☁️',
+  45: '🌫️', 48: '🌫️',
+  51: '🌦️', 53: '🌦️', 55: '🌧️',
+  61: '🌧️', 63: '🌧️', 65: '🌧️',
+  71: '🌨️', 73: '🌨️', 75: '❄️',
+  80: '🌦️', 81: '🌧️', 82: '⛈️',
+  95: '⛈️', 96: '⛈️', 99: '⛈️',
+};
+const WEATHER_DESC = {
+  0:'Clear Sky',1:'Mainly Clear',2:'Partly Cloudy',3:'Overcast',45:'Foggy',48:'Foggy',
+  51:'Light Drizzle',53:'Drizzle',55:'Heavy Drizzle',61:'Light Rain',63:'Rain',65:'Heavy Rain',
+  71:'Light Snow',73:'Snow',75:'Heavy Snow',80:'Rain Showers',81:'Rain Showers',82:'Violent Showers',
+  95:'Thunderstorm',96:'Thunderstorm',99:'Thunderstorm',
+};
+
+let weatherData = null;
+
+async function fetchWeather() {
+  try {
+    const url = 'https://api.open-meteo.com/v1/forecast?latitude=47.442&longitude=-122.838&current_weather=true&daily=temperature_2m_max,precipitation_probability_max,weathercode&temperature_unit=fahrenheit&timezone=America%2FLos_Angeles&forecast_days=5';
+    const res = await fetch(url);
+    const data = await res.json();
+    weatherData = data;
+    updateWeatherUI(data);
+  } catch(e) {
+    console.warn('Weather fetch failed', e);
+  }
+}
+
+function updateWeatherUI(data) {
+  const cw = data.current_weather;
+  const wc = Math.round(cw.weathercode);
+  document.getElementById('wx-icon').textContent = WEATHER_ICONS[wc] || '🌤️';
+  document.getElementById('wx-temp').textContent = Math.round(cw.temperature) + '°F';
+  document.getElementById('wx-desc').textContent = WEATHER_DESC[wc] || 'Partly Cloudy';
+  const fc = document.getElementById('wx-forecast');
+  const days = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+  fc.innerHTML = data.daily.time.map((d, i) => {
+    const date = new Date(d + 'T12:00:00');
+    const dayName = i === 0 ? 'Today' : days[date.getDay()];
+    const wcode = data.daily.weathercode[i];
+    return `<div class="forecast-day">
+      <div class="day-name">${dayName}</div>
+      <div class="day-icon">${WEATHER_ICONS[wcode]||'⛅'}</div>
+      <div class="day-temp">${Math.round(data.daily.temperature_2m_max[i])}°</div>
+      <div class="day-rain">${data.daily.precipitation_probability_max[i]}%</div>
+    </div>`;
+  }).join('');
+  // Full weather page
+  const wfull = document.getElementById('weather-full-forecast');
+  if (wfull) {
+    wfull.innerHTML = data.daily.time.map((d, i) => {
+      const date = new Date(d + 'T12:00:00');
+      const dayName = i === 0 ? 'Today' : days[date.getDay()] + ' ' + (date.getMonth()+1) + '/' + date.getDate();
+      const wcode = data.daily.weathercode[i];
+      return `<div style="display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--mist);">
+        <div style="font-size:28px;">${WEATHER_ICONS[wcode]||'⛅'}</div>
+        <div style="flex:1;">
+          <div style="font-weight:600;">${dayName}</div>
+          <div style="font-size:13px;color:var(--slate);">${WEATHER_DESC[wcode]||'Partly Cloudy'}</div>
+        </div>
+        <div style="text-align:right;">
+          <div style="font-size:18px;font-weight:700;letter-spacing:-0.3px;">${Math.round(data.daily.temperature_2m_max[i])}°F</div>
+          <div style="font-size:12px;color:var(--water);">💧 ${data.daily.precipitation_probability_max[i]}%</div>
+        </div>
+      </div>`;
+    }).join('');
+  }
+}
+
+// ============================================================
+// TIDES (NOAA API — free)
+// ============================================================
+const NOAA_STATION = '9445441'; // Lynch Cove Dock, Hood Canal (Port of Allyn pier)
+
+async function fetchTides() {
+  try {
+    const today = new Date();
+    const dateStr = today.toISOString().slice(0,10).replace(/-/g,'');
+    const url = `https://api.tidesandcurrents.noaa.gov/api/prod/datagetter?begin_date=${dateStr}&end_date=${dateStr}&station=${NOAA_STATION}&product=predictions&datum=MLLW&time_zone=lst_ldt&interval=hilo&units=english&application=homestead_manager&format=json`;
+    const res = await fetch(url);
+    const data = await res.json();
+    if (data.predictions) updateTidesUI(data.predictions);
+  } catch(e) {
+    console.warn('Tides fetch failed', e);
+    showFallbackTides();
+  }
+}
+
+function formatTideTime(t) {
+  const [, time] = t.split(' ');
+  const [h, m] = time.split(':');
+  const hr = parseInt(h);
+  const ampm = hr < 12 ? 'AM' : 'PM';
+  const h12 = hr === 0 ? 12 : hr > 12 ? hr - 12 : hr;
+  return `${h12}:${m} ${ampm}`;
+}
+
+function updateTidesUI(predictions) {
+  const html = predictions.map(p => {
+    const isHigh = p.type === 'H';
+    return `<div class="tide-row">
+      <span class="tide-time">${formatTideTime(p.t)}</span>
+      <span class="tide-label ${isHigh?'tide-high':'tide-low'}">${isHigh?'HIGH':'LOW'}</span>
+      <span class="tide-height">${parseFloat(p.v).toFixed(1)} ft</span>
+    </div>`;
+  }).join('');
+  const el = document.getElementById('today-tides');
+  if (el) el.innerHTML = html;
+  const el2 = document.getElementById('tides-full');
+  if (el2) el2.innerHTML = html + `<div class="text-muted mt12" style="font-size:12px;">Source: NOAA Station ${NOAA_STATION} — Lynch Cove Dock, Hood Canal</div>`;
+}
+
+function showFallbackTides() {
+  const fallback = [
+    { time: '3:18 AM', type: 'HIGH', ht: '11.8' },
+    { time: '9:42 AM', type: 'LOW', ht: '1.2' },
+    { time: '3:55 PM', type: 'HIGH', ht: '10.3' },
+    { time: '10:12 PM', type: 'LOW', ht: '2.6' },
+  ];
+  const html = fallback.map(p => `<div class="tide-row">
+    <span class="tide-time">${p.time}</span>
+    <span class="tide-label ${p.type==='HIGH'?'tide-high':'tide-low'}">${p.type}</span>
+    <span class="tide-height">${p.ht} ft</span>
+  </div>`).join('');
+  const el = document.getElementById('today-tides');
+  if (el) el.innerHTML = html + '<div class="text-muted" style="font-size:11px;margin-top:8px;">Estimated — NOAA unavailable</div>';
+  const el2 = document.getElementById('tides-full');
+  if (el2) el2.innerHTML = html;
+}
+
+// ============================================================
+// DASHBOARD
+// ============================================================
+function renderDashboard() {
+  const prop = getCurrentProp();
+  document.getElementById('dashPropertyAddress').textContent =
+    `${prop.address} · ${prop.city}, ${prop.state} ${prop.zip} · ${prop.county || ''} County`;
+  document.getElementById('dashDate').textContent = new Date().toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric',year:'numeric'});
+
+  // Property info card
+  document.getElementById('dashPropInfo').innerHTML = `
+    <div class="prop-info-item"><div class="prop-info-label">Address</div><div class="prop-info-val">${prop.address}</div></div>
+    <div class="prop-info-item"><div class="prop-info-label">City / State</div><div class="prop-info-val">${prop.city}, ${prop.state} ${prop.zip}</div></div>
+    <div class="prop-info-item"><div class="prop-info-label">County</div><div class="prop-info-val">${prop.county || '—'}</div></div>
+    <div class="prop-info-item"><div class="prop-info-label">Parcel</div><div class="prop-info-val">${prop.parcel || '—'}</div></div>
+    <div class="prop-info-item"><div class="prop-info-label">Lot Size</div><div class="prop-info-val">${prop.lot || '—'}</div></div>
+    <div class="prop-info-item"><div class="prop-info-label">Year Built</div><div class="prop-info-val">${prop.yearBuilt || '—'}</div></div>
+  `;
+
+  // Quick stats
+  const taxes = (load(KEYS.taxes)||[]).filter(t => t.propId === prop.id);
+  const providers = (load(KEYS.providers)||[]).filter(t => t.propId === prop.id);
+  const docs = (load(KEYS.docs)||[]).filter(t => t.propId === prop.id);
+  const plants = (load(KEYS.plants)||[]).filter(t => t.propId === prop.id);
+  const overdueTax = taxes.filter(t => t.status === 'Overdue').length;
+  const expiringDocs = (load(KEYS.docs)||[]).filter(d => {
+    if (!d.expiry) return false;
+    const diff = (new Date(d.expiry) - new Date()) / (1000*60*60*24);
+    return diff < 90 && diff > 0;
+  }).length;
+
+  document.getElementById('dashStats').innerHTML = `
+    <div class="tax-stat"><div class="tax-stat-val" style="color:var(--rust)">${overdueTax}</div><div class="tax-stat-label">Overdue Taxes</div></div>
+    <div class="tax-stat"><div class="tax-stat-val" style="color:var(--sage)">${providers.length}</div><div class="tax-stat-label">Service Providers</div></div>
+    <div class="tax-stat"><div class="tax-stat-val" style="color:var(--water)">${docs.length}</div><div class="tax-stat-label">Documents</div></div>
+    <div class="tax-stat"><div class="tax-stat-val" style="color:var(--gold)">${plants.length}</div><div class="tax-stat-label">Plants Tracked</div></div>
+  `;
+
+  // Alerts
+  let alerts = '';
+  if (overdueTax > 0) alerts += `<div class="alert alert-warn"><span class="alert-icon">⚠️</span><div><strong>${overdueTax} tax payment(s) overdue!</strong> Head to the Taxes section to review.</div></div>`;
+  if (expiringDocs > 0) alerts += `<div class="alert alert-info"><span class="alert-icon">📄</span><div><strong>${expiringDocs} document(s)</strong> expiring within 90 days. Review your Documents section.</div></div>`;
+  document.getElementById('dashAlerts').innerHTML = alerts;
+
+  // Reminders (upcoming tasks from plants)
+  const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  const curMonth = months[new Date().getMonth()];
+  const nextMonth = months[(new Date().getMonth()+1)%12];
+  const reminderPlants = plants.filter(p => {
+    const all = [p.prune, p.fertilize, p.trim].join(',');
+    return all.includes(curMonth) || all.includes(nextMonth);
+  });
+  let remHtml = '';
+  if (reminderPlants.length > 0) {
+    remHtml = '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px;">' +
+      reminderPlants.map(p => {
+        const tasks = [];
+        if ((p.prune||'').includes(curMonth)) tasks.push('✂️ Prune');
+        if ((p.fertilize||'').includes(curMonth)) tasks.push('🌱 Fertilize');
+        if ((p.trim||'').includes(curMonth)) tasks.push('🪴 Trim');
+        return `<div style="background:var(--mist);border-radius:8px;padding:10px;font-size:13px;"><div style="font-weight:600;margin-bottom:4px;">${p.name}</div><div style="color:var(--sage);font-size:11px;margin-bottom:6px;">${p.location||''}</div>${tasks.map(t=>`<span class="tag">${t}</span>`).join('')}</div>`;
+      }).join('') + '</div>';
+  } else {
+    remHtml = '<div class="empty-state"><div class="empty-icon">✅</div><div class="empty-text">No immediate plant care tasks this month.</div></div>';
+  }
+
+  // Also show upcoming tax due dates
+  const upcomingTax = taxes.filter(t => t.status === 'Due' || t.status === 'Overdue');
+  if (upcomingTax.length) {
+    remHtml += '<div style="margin-top:14px;"><div style="font-size:12px;letter-spacing:1px;text-transform:uppercase;font-weight:600;color:var(--slate);margin-bottom:8px;">Upcoming Tax Payments</div>' +
+      upcomingTax.map(t => `<div class="tide-row"><span class="tide-time">${t.year} ${t.installment}</span><span class="badge ${t.status==='Overdue'?'badge-red':'badge-yellow'}">${t.status}</span><span class="tide-height">$${t.amount}</span><span style="margin-left:10px;font-size:12px;color:var(--slate);">Due ${t.due}</span></div>`).join('') + '</div>';
+  }
+
+  document.getElementById('dashReminders').innerHTML = remHtml;
+
+  // Weather & tides
+  if (weatherData) updateWeatherUI(weatherData);
+  fetchTides();
+}
+
+// ============================================================
+// TAXES
+// ============================================================
+function renderTaxes() {
+  const prop = getCurrentProp();
+  document.getElementById('taxPropertyLabel').textContent = `${prop.address} · ${prop.city}, ${prop.state}`;
+  const taxes = (load(KEYS.taxes)||[]).filter(t => t.propId === prop.id);
+
+  const paid = taxes.filter(t=>t.status==='Paid');
+  const totalPaid = paid.reduce((s,t)=>s+parseFloat(t.amount.replace(/,/g,'')||0),0);
+  const due = taxes.filter(t=>t.status==='Due'||t.status==='Overdue');
+  const totalDue = due.reduce((s,t)=>s+parseFloat(t.amount.replace(/,/g,'')||0),0);
+
+  document.getElementById('taxSummary').innerHTML = `
+    <div class="tax-stat"><div class="tax-stat-val" style="color:var(--sage)">$${totalPaid.toLocaleString('en-US',{minimumFractionDigits:2})}</div><div class="tax-stat-label">Total Paid</div></div>
+    <div class="tax-stat"><div class="tax-stat-val" style="color:var(--rust)">$${totalDue.toLocaleString('en-US',{minimumFractionDigits:2})}</div><div class="tax-stat-label">Outstanding</div></div>
+    <div class="tax-stat"><div class="tax-stat-val">${taxes.length}</div><div class="tax-stat-label">Records</div></div>
+  `;
+
+  document.getElementById('taxTableBody').innerHTML = taxes.length ? taxes.map(t => `
+    <tr>
+      <td><strong>${t.year}</strong></td>
+      <td>${t.due}</td>
+      <td>$${t.amount}</td>
+      <td>${t.paid || '—'}</td>
+      <td><span class="badge ${t.status==='Paid'?'badge-green':t.status==='Overdue'?'badge-red':'badge-yellow'}">${t.status}</span></td>
+      <td><span class="text-muted">${t.notes||'—'}</span></td>
+      <td><button class="btn-danger" onclick="deleteTax(${t.id})">Remove</button></td>
+    </tr>
+  `).join('') : `<tr><td colspan="7"><div class="empty-state"><div class="empty-icon">🧾</div><div class="empty-text">No tax records yet. Add your first payment.</div></div></td></tr>`;
+}
+
+function openTaxModal() {
+  document.getElementById('taxModal').style.display = 'block';
+  document.getElementById('modalOverlay').style.display = 'flex';
+}
+
+function saveTax() {
+  const prop = getCurrentProp();
+  const taxes = load(KEYS.taxes) || [];
+  taxes.push({
+    id: Date.now(),
+    propId: prop.id,
+    year: document.getElementById('taxYear').value,
+    installment: document.getElementById('taxInstall').value,
+    amount: document.getElementById('taxAmount').value.replace('$',''),
+    due: document.getElementById('taxDue').value,
+    paid: document.getElementById('taxPaid').value,
+    status: document.getElementById('taxStatus').value,
+    notes: document.getElementById('taxNotes').value,
+  });
+  save(KEYS.taxes, taxes);
+  closeModal();
+  renderTaxes();
+}
+
+function deleteTax(id) {
+  if (!confirm('Remove this record?')) return;
+  save(KEYS.taxes, (load(KEYS.taxes)||[]).filter(t=>t.id!==id));
+  renderTaxes();
+}
+
+// ============================================================
+// SERVICE PROVIDERS
+// ============================================================
+function renderProviders() {
+  const prop = getCurrentProp();
+  const providers = (load(KEYS.providers)||[]).filter(p => p.propId === prop.id);
+  const typeIcons = { Plumbing:'🔧', Electrical:'⚡', HVAC:'🌡️', Landscaping:'🌿', Roofing:'🏠', 'Pest Control':'🐛', Septic:'♻️', 'Well/Water':'💧', Utility:'⚙️', Insurance:'📋', 'General Contractor':'🏗️', Other:'🔨' };
+  document.getElementById('providerGrid').innerHTML = providers.length ? providers.map(p => {
+    const stars = [1,2,3,4,5].map(i=>`<span class="star ${i<=p.rating?'filled':'empty'}">★</span>`).join('');
+    return `<div class="provider-card">
+      <div class="provider-name">${typeIcons[p.type]||'🔨'} ${p.name}</div>
+      <div class="provider-type"><span class="badge badge-gray">${p.type}</span></div>
+      <div class="provider-rating">${stars}</div>
+      ${p.phone?`<div class="provider-detail">📞 <a href="tel:${p.phone}" style="color:inherit;">${p.phone}</a></div>`:''}
+      ${p.email?`<div class="provider-detail">✉️ <a href="mailto:${p.email}" style="color:var(--water);font-size:12px;">${p.email}</a></div>`:''}
+      ${p.web?`<div class="provider-detail">🌐 <a href="${p.web}" target="_blank" style="color:var(--water);font-size:12px;">Website</a></div>`:''}
+      ${p.lastUsed?`<div class="provider-detail" style="font-size:12px;color:var(--slate);">Last used: ${p.lastUsed}</div>`:''}
+      ${p.notes?`<div style="margin-top:8px;font-size:12px;color:var(--slate);background:var(--mist);padding:8px;border-radius:6px;">${p.notes}</div>`:''}
+      <div style="margin-top:10px;"><button class="btn-danger" onclick="deleteProvider(${p.id})">Remove</button></div>
+    </div>`;
+  }).join('') : `<div class="empty-state" style="grid-column:1/-1"><div class="empty-icon">🔧</div><div class="empty-text">No providers yet. Add your first contact.</div></div>`;
+}
+
+function openProviderModal() {
+  document.getElementById('providerModal').style.display = 'block';
+  document.getElementById('modalOverlay').style.display = 'flex';
+}
+
+function saveProvider() {
+  const prop = getCurrentProp();
+  const list = load(KEYS.providers) || [];
+  list.push({
+    id: Date.now(), propId: prop.id,
+    name: document.getElementById('provName').value,
+    type: document.getElementById('provType').value,
+    phone: document.getElementById('provPhone').value,
+    email: document.getElementById('provEmail').value,
+    web: document.getElementById('provWeb').value,
+    rating: parseInt(document.getElementById('provRating').value)||3,
+    lastUsed: document.getElementById('provLastUsed').value,
+    notes: document.getElementById('provNotes').value,
+  });
+  save(KEYS.providers, list);
+  closeModal();
+  renderProviders();
+}
+
+function deleteProvider(id) {
+  if (!confirm('Remove this provider?')) return;
+  save(KEYS.providers, (load(KEYS.providers)||[]).filter(p=>p.id!==id));
+  renderProviders();
+}
+
+// ============================================================
+// DOCUMENTS
+// ============================================================
+const docIcons = { 'Deed/Title':'📜','Insurance':'🛡️','Warranty':'🔒','Survey':'📐','Permit':'📋','HOA':'🏘️','Utility':'⚡','Tax Record':'🧾','Inspection':'🔍','Other':'📄' };
+
+function renderDocs() {
+  const prop = getCurrentProp();
+  const docs = (load(KEYS.docs)||[]).filter(d=>d.propId===prop.id);
+  const today = new Date();
+  document.getElementById('docList').innerHTML = docs.length ? docs.map(d => {
+    let expiryHtml = '';
+    if (d.expiry) {
+      const diff = Math.round((new Date(d.expiry) - today)/(1000*60*60*24));
+      const cls = diff < 90 ? 'soon' : 'ok';
+      const label = diff < 0 ? 'Expired' : diff < 90 ? `Expires in ${diff} days` : `Expires ${d.expiry}`;
+      expiryHtml = `<span class="doc-expiry ${cls}">${label}</span>`;
+    }
+    return `<div class="doc-item">
+      <div class="doc-icon">${docIcons[d.category]||'📄'}</div>
+      <div class="doc-info">
+        <div class="doc-name">${d.name}</div>
+        <div class="doc-meta">${d.category} · ${d.issuer} · ${d.date}</div>
+        ${d.notes?`<div style="font-size:12px;color:var(--slate);margin-top:3px;">${d.notes}</div>`:''}
+      </div>
+      <div style="text-align:right;min-width:120px;">
+        ${expiryHtml}
+        ${d.link?`<div style="margin-top:4px;"><a href="${d.link}" target="_blank" style="font-size:12px;color:var(--water);">View File →</a></div>`:''}
+        <div style="margin-top:6px;"><button class="btn-danger" onclick="deleteDoc(${d.id})">Remove</button></div>
+      </div>
+    </div>`;
+  }).join('') : `<div class="empty-state"><div class="empty-icon">📁</div><div class="empty-text">No documents yet. Add deeds, warranties, and insurance records.</div></div>`;
+}
+
+function openDocModal() {
+  document.getElementById('docModal').style.display = 'block';
+  document.getElementById('modalOverlay').style.display = 'flex';
+}
+
+function saveDoc() {
+  const prop = getCurrentProp();
+  const list = load(KEYS.docs) || [];
+  list.push({
+    id: Date.now(), propId: prop.id,
+    name: document.getElementById('docName').value,
+    category: document.getElementById('docCategory').value,
+    issuer: document.getElementById('docIssuer').value,
+    date: document.getElementById('docDate').value,
+    expiry: document.getElementById('docExpiry').value,
+    link: document.getElementById('docLink').value,
+    notes: document.getElementById('docNotes').value,
+  });
+  save(KEYS.docs, list);
+  closeModal();
+  renderDocs();
+}
+
+function deleteDoc(id) {
+  if (!confirm('Remove this document?')) return;
+  save(KEYS.docs, (load(KEYS.docs)||[]).filter(d=>d.id!==id));
+  renderDocs();
+}
+
+// ============================================================
+// PLANTS
+// ============================================================
+function renderPlants() {
+  const prop = getCurrentProp();
+  const plants = (load(KEYS.plants)||[]).filter(p=>p.propId===prop.id);
+  document.getElementById('plantsGrid').innerHTML = plants.length ? plants.map(p => `
+    <div class="plant-card">
+      <div class="plant-name">🌱 ${p.name}</div>
+      <div class="plant-type">${p.type} ${p.location?'· '+p.location:''}</div>
+      <div class="plant-tasks">
+        ${p.prune?`<div class="plant-task"><span class="task-month">✂️ Prune</span><span>${p.prune}</span></div>`:''}
+        ${p.fertilize?`<div class="plant-task"><span class="task-month">🌿 Fert.</span><span>${p.fertilize}</span></div>`:''}
+        ${p.trim?`<div class="plant-task"><span class="task-month">🪴 Trim</span><span>${p.trim}</span></div>`:''}
+      </div>
+      ${p.notes?`<div style="margin-top:8px;font-size:12px;color:var(--slate);background:var(--mist);padding:7px;border-radius:6px;">${p.notes}</div>`:''}
+      <div class="plant-actions"><button class="btn-danger" onclick="deletePlant(${p.id})">Remove</button></div>
+    </div>`).join('') :
+    `<div class="empty-state" style="grid-column:1/-1"><div class="empty-icon">🌿</div><div class="empty-text">No plants tracked yet. Add your first plant!</div></div>`;
+}
+
+function openPlantModal() {
+  document.getElementById('plantModal').style.display = 'block';
+  document.getElementById('modalOverlay').style.display = 'flex';
+}
+
+function savePlant() {
+  const prop = getCurrentProp();
+  const list = load(KEYS.plants) || [];
+  list.push({
+    id: Date.now(), propId: prop.id,
+    name: document.getElementById('plantName').value,
+    type: document.getElementById('plantType').value,
+    location: document.getElementById('plantLocation').value,
+    prune: document.getElementById('plantPrune').value,
+    fertilize: document.getElementById('plantFertilize').value,
+    trim: document.getElementById('plantTrim').value,
+    notes: document.getElementById('plantNotes').value,
+  });
+  save(KEYS.plants, list);
+  closeModal();
+  renderPlants();
+}
+
+function deletePlant(id) {
+  if (!confirm('Remove this plant?')) return;
+  save(KEYS.plants, (load(KEYS.plants)||[]).filter(p=>p.id!==id));
+  renderPlants();
+}
+
+// ============================================================
+// WEATHER DETAIL PAGE
+// ============================================================
+function renderWeatherDetail() {
+  if (weatherData) updateWeatherUI(weatherData);
+  fetchTides().then(()=>{
+    const el2 = document.getElementById('tides-full');
+    const el1 = document.getElementById('today-tides');
+    if (el2 && el1) el2.innerHTML = el1.innerHTML;
+  });
+  renderSeasonalCalendar();
+}
+
+function renderSeasonalCalendar() {
+  const el = document.getElementById('seasonalCalendar');
+  if (!el) return;
+  const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  const tasks = {
+    prune:  [0,1,1,0,0,1,1,1,1,0,0,0],
+    fertilize:[0,0,1,1,1,0,0,0,1,0,0,0],
+    trim:   [0,0,1,1,0,0,0,1,0,1,0,0],
+  };
+  const labels = { prune:'✂️ Prune/Deadhead', fertilize:'🌿 Fertilize', trim:'🪴 Trim/Shape' };
+  const curMonthIdx = new Date().getMonth();
+  let html = '';
+  ['prune','fertilize','trim'].forEach(task => {
+    html += `<div style="margin-bottom:14px;"><div style="font-size:12px;font-weight:600;color:var(--slate);margin-bottom:6px;">${labels[task]}</div><div style="display:flex;gap:4px;">`;
+    months.forEach((m, i) => {
+      const active = tasks[task][i];
+      const isCur = i === curMonthIdx;
+      const barClass = active ? `bar-${task}` : 'bar-none';
+      html += `<div style="flex:1;text-align:center;padding:6px 2px;border-radius:6px;font-size:11px;${active?'font-weight:700;':''}${isCur?'box-shadow:0 0 0 2px var(--gold);':''}" class="month-bar ${barClass}">${m}</div>`;
+    });
+    html += '</div></div>';
+  });
+  html += '<div class="text-muted" style="font-size:12px;margin-top:8px;">Gold ring = current month. Based on Pacific Northwest (Zone 8b) general guidelines. Adjust for your specific plants.</div>';
+  el.innerHTML = html;
+}
+
+
+// ============================================================
+// CALENDAR
+// ============================================================
+let calYear = new Date().getFullYear();
+let calMonth = new Date().getMonth();
+const CAL_COLOR_BG = { blue:'#dbeafe', green:'#dcfce7', red:'#fee2e2', gold:'#fef3c7', purple:'#ede9fe', sage:'#e8ede4' };
+const CAL_COLOR_FG = { blue:'#1e40af', green:'#15803d', red:'#991b1b', gold:'#92400e', purple:'#6d28d9', sage:'#3a5230' };
+const CAL_COLOR_DOT = { blue:'#3b82f6', green:'#22c55e', red:'#ef4444', gold:'#f59e0b', purple:'#8b5cf6', sage:'#6b7c5c' };
+const DOW = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+
+function getCalEvents() { return load('hm_calendar') || []; }
+function saveCalEvents(events) { save('hm_calendar', events); }
+
+function renderCalendar() {
+  document.getElementById('calMonthLabel').textContent = MONTHS[calMonth] + ' ' + calYear;
+  const events = getCalEvents();
+  const today = new Date();
+  const todayStr = today.toISOString().slice(0,10);
+
+  // Build grid
+  const firstDay = new Date(calYear, calMonth, 1).getDay();
+  const daysInMonth = new Date(calYear, calMonth+1, 0).getDate();
+  const daysInPrev = new Date(calYear, calMonth, 0).getDate();
+
+  let html = DOW.map(d => `<div class="cal-dow">${d}</div>`).join('');
+
+  // Previous month filler
+  for (let i = firstDay - 1; i >= 0; i--) {
+    const d = daysInPrev - i;
+    const dateStr = `${calYear}-${String(calMonth).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+    html += `<div class="cal-cell other-month" onclick="quickAddEvent('${dateStr}')"><div class="cal-day-num">${d}</div></div>`;
+  }
+
+  // Current month
+  for (let d = 1; d <= daysInMonth; d++) {
+    const dateStr = `${calYear}-${String(calMonth+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+    const isToday = dateStr === todayStr;
+    const dayEvents = events.filter(e => e.date === dateStr || (e.endDate && e.date <= dateStr && e.endDate >= dateStr));
+    const evHtml = dayEvents.slice(0,3).map(e =>
+      `<div class="cal-event ev-${e.color}" onclick="editCalEvent(${e.id}, event)" title="${e.title}">${e.time ? e.time.slice(0,5)+' ' : ''}${e.title}</div>`
+    ).join('') + (dayEvents.length > 3 ? `<div style="font-size:10px;color:var(--slate);padding:1px 4px;">+${dayEvents.length-3} more</div>` : '');
+    html += `<div class="cal-cell${isToday?' today':''}" onclick="quickAddEvent('${dateStr}')">
+      <div class="cal-day-num">${d}</div>${evHtml}</div>`;
+  }
+
+  // Next month filler
+  const total = firstDay + daysInMonth;
+  const remaining = total % 7 === 0 ? 0 : 7 - (total % 7);
+  for (let d = 1; d <= remaining; d++) {
+    const m = String(calMonth+2).padStart(2,'0');
+    const dateStr = `${calYear}-${m}-${String(d).padStart(2,'0')}`;
+    html += `<div class="cal-cell other-month" onclick="quickAddEvent('${dateStr}')"><div class="cal-day-num">${d}</div></div>`;
+  }
+
+  document.getElementById('calGrid').innerHTML = html;
+  renderAgenda(events);
+}
+
+function renderAgenda(events) {
+  const today = new Date().toISOString().slice(0,10);
+  const upcoming = events
+    .filter(e => e.date >= today)
+    .sort((a,b) => a.date.localeCompare(b.date) || (a.time||'').localeCompare(b.time||''))
+    .slice(0, 20);
+
+  if (!upcoming.length) {
+    document.getElementById('calAgenda').innerHTML = '<div class="empty-state"><div class="empty-icon">📭</div><div class="empty-text">No upcoming events. Click any day or use + Add Event.</div></div>';
+    return;
+  }
+
+  // Group by date
+  const grouped = {};
+  upcoming.forEach(e => { if (!grouped[e.date]) grouped[e.date] = []; grouped[e.date].push(e); });
+  let html = '';
+  for (const [date, evs] of Object.entries(grouped)) {
+    const d = new Date(date + 'T12:00:00');
+    const label = d.toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'});
+    html += `<div class="agenda-day"><div class="agenda-date">${label}</div>` +
+      evs.map(e => `<div class="agenda-event">
+        <div class="agenda-dot" style="background:${CAL_COLOR_DOT[e.color]||'#3b82f6'}"></div>
+        <div class="agenda-title">${e.title}</div>
+        ${e.time ? `<div class="agenda-time">${formatTime12(e.time)}</div>` : ''}
+        <button class="btn-edit" onclick="editCalEvent(${e.id}, event)" style="padding:3px 8px;font-size:11px;">Edit</button>
+      </div>`).join('') + '</div>';
+  }
+  document.getElementById('calAgenda').innerHTML = html;
+}
+
+function formatTime12(t) {
+  if (!t) return '';
+  const [h,m] = t.split(':');
+  const hr = parseInt(h);
+  return `${hr===0?12:hr>12?hr-12:hr}:${m} ${hr<12?'AM':'PM'}`;
+}
+
+function calPrev() { calMonth--; if (calMonth < 0) { calMonth = 11; calYear--; } renderCalendar(); }
+function calNext() { calMonth++; if (calMonth > 11) { calMonth = 0; calYear++; } renderCalendar(); }
+function calToday() { calYear = new Date().getFullYear(); calMonth = new Date().getMonth(); renderCalendar(); }
+
+function quickAddEvent(dateStr) {
+  openCalEventModal(dateStr);
+}
+
+function openCalEventModal(prefillDate) {
+  document.getElementById('calModalTitle').textContent = 'Add Event';
+  document.getElementById('calEventId').value = '';
+  document.getElementById('calTitle').value = '';
+  document.getElementById('calDate').value = prefillDate || new Date().toISOString().slice(0,10);
+  document.getElementById('calTime').value = '';
+  document.getElementById('calEndDate').value = '';
+  document.getElementById('calCategory').value = 'blue';
+  document.getElementById('calNotes').value = '';
+  document.getElementById('calDeleteBtn').style.display = 'none';
+  document.getElementById('calEventModal').style.display = 'block';
+  document.getElementById('modalOverlay').style.display = 'flex';
+}
+
+function editCalEvent(id, e) {
+  e.stopPropagation();
+  const events = getCalEvents();
+  const ev = events.find(x => x.id === id);
+  if (!ev) return;
+  document.getElementById('calModalTitle').textContent = 'Edit Event';
+  document.getElementById('calEventId').value = id;
+  document.getElementById('calTitle').value = ev.title;
+  document.getElementById('calDate').value = ev.date;
+  document.getElementById('calTime').value = ev.time || '';
+  document.getElementById('calEndDate').value = ev.endDate || '';
+  document.getElementById('calCategory').value = ev.color || 'blue';
+  document.getElementById('calNotes').value = ev.notes || '';
+  document.getElementById('calDeleteBtn').style.display = 'block';
+  document.getElementById('calEventModal').style.display = 'block';
+  document.getElementById('modalOverlay').style.display = 'flex';
+}
+
+function saveCalEvent() {
+  const title = document.getElementById('calTitle').value.trim();
+  if (!title) { alert('Please enter an event title.'); return; }
+  const events = getCalEvents();
+  const existingId = document.getElementById('calEventId').value;
+  const ev = {
+    id: existingId ? parseInt(existingId) : Date.now(),
+    title,
+    date: document.getElementById('calDate').value,
+    time: document.getElementById('calTime').value,
+    endDate: document.getElementById('calEndDate').value,
+    color: document.getElementById('calCategory').value,
+    notes: document.getElementById('calNotes').value,
+  };
+  if (existingId) {
+    const idx = events.findIndex(x => x.id === parseInt(existingId));
+    if (idx >= 0) events[idx] = ev; else events.push(ev);
+  } else {
+    events.push(ev);
+  }
+  saveCalEvents(events);
+  closeModal();
+  renderCalendar();
+}
+
+function deleteCalEvent() {
+  const id = parseInt(document.getElementById('calEventId').value);
+  if (!id || !confirm('Delete this event?')) return;
+  saveCalEvents(getCalEvents().filter(e => e.id !== id));
+  closeModal();
+  renderCalendar();
+}
+
+
+// ============================================================
+// GOOGLE DRIVE SYNC
+// ============================================================
+const GDRIVE_FILE_NAME = 'homestead-manager.json';
+const GDRIVE_SCOPE = 'https://www.googleapis.com/auth/drive.appdata';
+const ALL_KEYS = ['hm_properties','hm_currentProp','hm_taxes','hm_providers','hm_docs','hm_plants','hm_calendar'];
+
+let gdriveReady = false;
+let gdriveFileId = null;
+let syncDebounceTimer = null;
+let tokenClient = null;
+
+function setSyncStatus(state, label) {
+  const dot = document.getElementById('syncDot');
+  const lbl = document.getElementById('syncLabel');
+  const btn = document.getElementById('syncBtn');
+  dot.className = 'sync-dot ' + state;
+  lbl.textContent = label;
+  if (state === 'synced' || state === 'syncing') {
+    btn.textContent = 'Synced ✓';
+    btn.className = 'btn-sync gdrive-connected';
+    btn.onclick = () => forceSyncNow();
+  } else if (state === 'connected') {
+    btn.textContent = 'Sync now';
+    btn.className = 'btn-sync gdrive-connected';
+    btn.onclick = () => forceSyncNow();
+  } else if (state === 'error') {
+    btn.textContent = 'Retry';
+    btn.className = 'btn-sync';
+    btn.onclick = () => handleSyncBtn();
+  } else {
+    btn.textContent = 'Connect Drive';
+    btn.className = 'btn-sync';
+    btn.onclick = () => handleSyncBtn();
+  }
+}
+
+function handleSyncBtn() {
+  const clientId = localStorage.getItem('hm_gdrive_client_id');
+  if (clientId) {
+    initGDrive(clientId);
+  } else {
+    document.getElementById('gdriveSetup').style.display = 'flex';
+  }
+}
+
+function closeGDriveSetup() {
+  document.getElementById('gdriveSetup').style.display = 'none';
+}
+
+function connectGDrive() {
+  const clientId = document.getElementById('gdriveClientId').value.trim();
+  if (!clientId) { showGDriveError('Please paste your Client ID.'); return; }
+  localStorage.setItem('hm_gdrive_client_id', clientId);
+  closeGDriveSetup();
+  initGDrive(clientId);
+}
+
+function showGDriveError(msg) {
+  const el = document.getElementById('gdriveError');
+  el.textContent = msg; el.style.display = 'block';
+}
+
+function initGDrive(clientId) {
+  setSyncStatus('syncing', 'Connecting…');
+  gapi.load('client', async () => {
+    try {
+      await gapi.client.init({
+        discoveryDocs: ['https://www.googleapis.com/discovery/v1/apis/drive/v3/rest'],
+      });
+      tokenClient = google.accounts.oauth2.initTokenClient({
+        client_id: clientId,
+        scope: GDRIVE_SCOPE,
+        callback: async (tokenResponse) => {
+          if (tokenResponse.error) {
+            setSyncStatus('error', 'Auth failed');
+            return;
+          }
+          gdriveReady = true;
+          setSyncStatus('connected', 'Connected');
+          await syncFromDrive();
+        },
+      });
+      tokenClient.requestAccessToken({ prompt: '' });
+    } catch(e) {
+      console.error('GDrive init error:', e);
+      setSyncStatus('error', 'Error — retry');
+    }
+  });
+}
+
+// Load google identity services
+function loadGIS() {
+  return new Promise((resolve) => {
+    if (window.google?.accounts?.oauth2) { resolve(); return; }
+    const s = document.createElement('script');
+    s.src = 'https://accounts.google.com/gsi/client';
+    s.onload = resolve;
+    document.head.appendChild(s);
+  });
+}
+
+async function syncFromDrive() {
+  if (!gdriveReady) return;
+  setSyncStatus('syncing', 'Syncing…');
+  try {
+    // Find the file in appDataFolder
+    const listRes = await gapi.client.drive.files.list({
+      spaces: 'appDataFolder',
+      fields: 'files(id,name,modifiedTime)',
+      q: `name='${GDRIVE_FILE_NAME}'`,
+    });
+    const files = listRes.result.files;
+    if (files && files.length > 0) {
+      gdriveFileId = files[0].id;
+      // Download content
+      const getRes = await gapi.client.drive.files.get({
+        fileId: gdriveFileId,
+        alt: 'media',
+      });
+      const data = typeof getRes.result === 'string' ? JSON.parse(getRes.result) : getRes.result;
+      // Merge into localStorage — Drive wins if both exist
+      let changed = false;
+      ALL_KEYS.forEach(k => {
+        if (data[k] !== undefined && data[k] !== null) {
+          const current = localStorage.getItem(k);
+          const incoming = JSON.stringify(data[k]);
+          if (current !== incoming) {
+            localStorage.setItem(k, incoming);
+            changed = true;
+          }
+        }
+      });
+      setSyncStatus('synced', 'Synced');
+      if (changed) {
+        populatePropertySelector();
+        const activePage = document.querySelector('.page.active');
+        if (activePage) renderPage(activePage.id.replace('page-', ''));
+      }
+    } else {
+      // No file yet — push local data up
+      await pushToDrive();
+    }
+  } catch(e) {
+    console.error('Sync from Drive error:', e);
+    setSyncStatus('error', 'Sync failed');
+  }
+}
+
+async function pushToDrive() {
+  if (!gdriveReady) return;
+  setSyncStatus('syncing', 'Saving…');
+  try {
+    const data = {};
+    ALL_KEYS.forEach(k => {
+      const v = localStorage.getItem(k);
+      if (v) data[k] = JSON.parse(v);
+    });
+    const blob = JSON.stringify(data, null, 2);
+    if (gdriveFileId) {
+      // Update existing
+      await gapi.client.request({
+        path: `/upload/drive/v3/files/${gdriveFileId}`,
+        method: 'PATCH',
+        params: { uploadType: 'media' },
+        headers: { 'Content-Type': 'application/json' },
+        body: blob,
+      });
+    } else {
+      // Create new in appDataFolder
+      const meta = { name: GDRIVE_FILE_NAME, parents: ['appDataFolder'] };
+      const boundary = 'homestead_boundary';
+      const body = `--${boundary}\r\nContent-Type: application/json\r\n\r\n${JSON.stringify(meta)}\r\n--${boundary}\r\nContent-Type: application/json\r\n\r\n${blob}\r\n--${boundary}--`;
+      const res = await gapi.client.request({
+        path: '/upload/drive/v3/files',
+        method: 'POST',
+        params: { uploadType: 'multipart' },
+        headers: { 'Content-Type': `multipart/related; boundary=${boundary}` },
+        body: body,
+      });
+      gdriveFileId = res.result.id;
+    }
+    setSyncStatus('synced', 'Synced');
+  } catch(e) {
+    console.error('Push to Drive error:', e);
+    setSyncStatus('error', 'Save failed');
+  }
+}
+
+function scheduleDriveSync() {
+  if (!gdriveReady) return;
+  clearTimeout(syncDebounceTimer);
+  setSyncStatus('syncing', 'Saving…');
+  syncDebounceTimer = setTimeout(() => pushToDrive(), 1500);
+}
+
+function forceSyncNow() {
+  if (!gdriveReady) { handleSyncBtn(); return; }
+  syncFromDrive();
+}
+
+// Patch save() to trigger Drive sync on every write
+const _originalSave = save;
+function save(key, val) {
+  _originalSave(key, val);
+  scheduleDriveSync();
+}
+
+// Auto-reconnect on load if client ID is stored
+async function autoReconnectGDrive() {
+  const clientId = localStorage.getItem('hm_gdrive_client_id');
+  if (!clientId) return;
+  await loadGIS();
+  initGDrive(clientId);
+}
+
+// ============================================================
+// MODALS
+// ============================================================
+function closeModal() {
+  document.getElementById('modalOverlay').style.display = 'none';
+  document.querySelectorAll('.modal').forEach(m => m.style.display = 'none');
+}
+
+function closeModalOnOverlay(e) {
+  if (e.target === document.getElementById('modalOverlay')) closeModal();
+}
+
+// ============================================================
+// INIT
+// ============================================================
+document.addEventListener('DOMContentLoaded', () => {
+  initData();
+  populatePropertySelector();
+  renderDashboard();
+  fetchWeather();
+  fetchTides();
+
+  autoReconnectGDrive();
+
+  // Date
+  document.getElementById('dashDate').textContent = new Date().toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric',year:'numeric'});
+});
+</script>
+
+<!-- GOOGLE DRIVE SETUP MODAL -->
+<div class="gdrive-setup" id="gdriveSetup" style="display:none;">
+  <div class="gdrive-setup-card">
+    <div class="gdrive-setup-title">Connect Google Drive</div>
+    <div class="gdrive-setup-sub">Your data will sync to a file called <strong>homestead-manager.json</strong> in your Google Drive. Works across all your devices automatically.</div>
+    <div class="gdrive-step">
+      <div class="gdrive-step-num">1</div>
+      <div class="gdrive-step-text">Go to <strong><a href="https://console.cloud.google.com" target="_blank" style="color:var(--blue)">console.cloud.google.com</a></strong> and create a new project (or select an existing one).</div>
+    </div>
+    <div class="gdrive-step">
+      <div class="gdrive-step-num">2</div>
+      <div class="gdrive-step-text">Go to <strong>APIs & Services → Library</strong>, search for <strong>Google Drive API</strong>, and click <strong>Enable</strong>.</div>
+    </div>
+    <div class="gdrive-step">
+      <div class="gdrive-step-num">3</div>
+      <div class="gdrive-step-text">Go to <strong>APIs & Services → Credentials → Create Credentials → OAuth 2.0 Client ID</strong>. Choose <strong>Web application</strong>. Under <strong>Authorized JavaScript origins</strong> add your app's URL (e.g. <code>https://yourname.github.io</code>). Copy the <strong>Client ID</strong>.</div>
+    </div>
+    <div class="gdrive-step">
+      <div class="gdrive-step-num">4</div>
+      <div class="gdrive-step-text">Also go to <strong>OAuth consent screen</strong>, set it to <strong>External</strong>, add your email as a test user, and add the scope <code>drive.appdata</code>.</div>
+    </div>
+    <div class="gdrive-input-row">
+      <input class="gdrive-client-input" id="gdriveClientId" placeholder="Paste your OAuth Client ID here…"/>
+      <button class="btn-gdrive-connect" onclick="connectGDrive()">Connect</button>
+    </div>
+    <div class="gdrive-error" id="gdriveError"></div>
+    <button class="btn-gdrive-skip" onclick="closeGDriveSetup()">Skip for now — use local storage only</button>
+  </div>
+</div>
+
+</body>
+</html>
